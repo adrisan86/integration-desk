@@ -1,0 +1,71 @@
+{
+  "name": "Integration Desk Demo — synthetic inbox",
+  "nodes": [
+    {
+      "id": "be100000-8560-4593-9c4a-700c9a15f001",
+      "name": "Start manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "be100000-8560-4593-9c4a-700c9a15f002",
+      "name": "Mock inbox",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return ([\n  {\n    \"id\": \"demo-101\",\n    \"subject\": \"Production API returns 503; checkout is blocked\",\n    \"body\": \"All test requests fail in the synthetic production example. This is blocking go-live.\"\n  },\n  {\n    \"id\": \"demo-102\",\n    \"subject\": \"Partner onboarding: next steps\",\n    \"body\": \"Can we schedule a kickoff and review sandbox setup, authentication and the integration checklist?\"\n  },\n  {\n    \"id\": \"demo-103\",\n    \"subject\": \"How do I validate webhook signatures?\",\n    \"body\": \"We cannot find the test example in the docs.\"\n  },\n  {\n    \"id\": \"demo-104\",\n    \"subject\": \"How do I validate webhook signatures?\",\n    \"body\": \"Which documentation should the fictional integration use?\"\n  },\n  {\n    \"id\": \"demo-105\",\n    \"subject\": \"Monthly product digest\",\n    \"body\": \"Newsletter with a recap of changes and an unsubscribe option.\"\n  },\n  {\n    \"id\": \"demo-106\",\n    \"subject\": \"FYI: updated maintenance calendar\",\n    \"body\": \"Informational status update. No reply is needed.\"\n  },\n  {\n    \"id\": \"demo-107\",\n    \"subject\": \"Hello\",\n    \"body\": \"A short note with insufficient context.\"\n  }\n]).map(message => ({ json: message }));"
+      }
+    },
+    {
+      "id": "be100000-8560-4593-9c4a-700c9a15f003",
+      "name": "Triage and audit preview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Deterministic demo: never invokes a service or modifies messages.\nfunction classify(rows) {\n  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 200) {\n    throw new Error(\"Provide an array of 1–200 messages\");\n  }\n  const normalized = value => String(value ?? \"\").slice(0, 10000).toLowerCase()\n    .normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").trim();\n  const topics = new Map(), ids = new Set();\n  const clean = rows.map((row, i) => {\n    if (!row || typeof row !== \"object\" || Array.isArray(row)) throw new Error(\"Invalid message at row \" + (i + 1));\n    const {id, subject, body = \"\"} = row;\n    if (typeof id !== \"string\" || !/^[a-zA-Z0-9_-]{1,48}$/.test(id) || ids.has(id)) throw new Error(\"IDs must be unique and contain only letters, numbers, underscores, or hyphens\");\n    if (typeof subject !== \"string\" || typeof body !== \"string\") throw new Error(\"Subject and body must be strings\");\n    ids.add(id);\n    const s = normalized(subject);\n    const text = s + \" \" + normalized(body);\n    const topic = /webhook|callback/.test(text) && /signature|firm[aa]|signing/.test(text) ? \"webhook-signatures\"\n      : /sandbox|staging/.test(text) && /access|credential|acceso/.test(text) ? \"sandbox-access\"\n      : /rate.limit|too many requests|\\b429\\b/.test(text) ? \"rate-limits\" : null;\n    if (topic) topics.set(topic, 1 + (topics.get(topic) ?? 0));\n    return {id,s,text,topic};\n  });\n  const severity = {\n    production: /\\b(production|produccion|live|go-live)\\b/,\n    blocked: /\\b(blocked|blocking|blocker|bloquead[oa]|outage|unavailable|caid[ao]|5\\d\\d)\\b/,\n    incident: /\\b(incident|incidencia|error|timeout|failed|failure|fallo|5\\d\\d)\\b/,\n    onboarding: /\\b(onboarding|kickoff|kick-off|setup|incorporacion|arranque|alta)\\b/,\n    newsletter: /\\b(newsletter|digest|boletin|unsubscribe)\\b/,\n    fyi: /(^|\\s)(fyi|informativo|informational|no reply is needed|solo para informar)(\\b|\\s)/\n  };\n  return clean.map(({id,s,text,topic}) => {\n    const has=(k)=>severity[k].test(text);\n    const base={id,action_needed:false,archive_recommended:false,review_required:true,faq_topic:topic,faq_occurrences:topic ? topics.get(topic) : 0,draft:null};\n    const pick=(priority,category,reason,action_needed=false,draft=null)=>({...base,priority,category,reason,action_needed,draft});\n    if (has(\"production\") && has(\"blocked\")) return pick(\"P1\",\"client_issue\",\"Potential production blocker; verify the impact and assign an owner.\",true,\"Thanks for flagging this. Could you share a sanitized request ID, timestamp and impacted environment so we can investigate?\");\n    if (has(\"incident\") && !has(\"newsletter\")) return pick(\"P2\",\"client_issue\",\"An issue is mentioned without a verified production blocker.\",true,\"Could you confirm the expected and actual behavior and share a sanitized request ID?\");\n    if (topic && /\\?|how|como|documentation|docs|documentacion/.test(text)) return pick(\"P2\",\"faq_candidate\",topics.get(topic)>1?\"Recurring topic in this batch; consider updating the documentation.\":\"Potential documentation gap; review before replying.\",true,\"Thanks for the question. We’ll confirm the recommended test procedure and point you to the relevant documentation.\");\n    if (has(\"onboarding\") && !has(\"newsletter\")) return pick(\"P2\",\"partner_request\",\"Potential onboarding or setup request.\",true,\"Thanks for reaching out. Could you share the intended use case and target environment so we can suggest the next steps?\");\n    if (has(\"newsletter\") && !has(\"incident\") && !has(\"blocked\") && !has(\"onboarding\")) return pick(\"P3\",\"newsletter\",\"Informational digest; no automatic archive action.\");\n    if (has(\"fyi\") && !has(\"blocked\")) return pick(\"P3\",\"fyi\",\"Informational update; no automatic action.\");\n    return pick(\"P3\",\"unknown\",\"Insufficient context; leave for manual review.\");\n  });\n}\n\nreturn classify($input.all().map(item => item.json)).map((json, index) => ({ json, pairedItem: { item: index } }));"
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start manually": {
+      "main": [
+        [
+          {
+            "node": "Mock inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mock inbox": {
+      "main": [
+        [
+          {
+            "node": "Triage and audit preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

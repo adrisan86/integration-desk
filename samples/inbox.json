@@ -1,0 +1,37 @@
+[
+  {
+    "id": "demo-101",
+    "subject": "Production API returns 503; checkout is blocked",
+    "body": "All test requests fail in the synthetic production example. This is blocking go-live."
+  },
+  {
+    "id": "demo-102",
+    "subject": "Partner onboarding: next steps",
+    "body": "Can we schedule a kickoff and review sandbox setup, authentication and the integration checklist?"
+  },
+  {
+    "id": "demo-103",
+    "subject": "How do I validate webhook signatures?",
+    "body": "We cannot find the test example in the docs."
+  },
+  {
+    "id": "demo-104",
+    "subject": "How do I validate webhook signatures?",
+    "body": "Which documentation should the fictional integration use?"
+  },
+  {
+    "id": "demo-105",
+    "subject": "Monthly product digest",
+    "body": "Newsletter with a recap of changes and an unsubscribe option."
+  },
+  {
+    "id": "demo-106",
+    "subject": "FYI: updated maintenance calendar",
+    "body": "Informational status update. No reply is needed."
+  },
+  {
+    "id": "demo-107",
+    "subject": "Hello",
+    "body": "A short note with insufficient context."
+  }
+]
