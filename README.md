@@ -1,10 +1,10 @@
-# Integration Desk Demo
+# Integration Desk
 
 Un laboratorio ejecutable para el triaje de una bandeja de un equipo de integraciones. Clasifica mensajes ficticios por prioridad, identifica preguntas repetidas y propone borradores que requieren revisión humana. No necesita cuenta, servidor, token ni modelo de IA.
 
 ```sh
-git clone https://github.com/adrisan86/integration-desk-demo.git
-cd integration-desk-demo
+git clone https://github.com/adrisan86/integration-desk.git
+cd integration-desk
 npm test
 npm run demo
 ```
