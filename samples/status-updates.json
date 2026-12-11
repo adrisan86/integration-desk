@@ -1,0 +1,9 @@
+[
+  { "id": "demo-301", "subject": "No hay caída en producción" },
+  { "id": "demo-302", "subject": "Resolved: production outage. No action needed." },
+  { "id": "demo-303", "subject": "Producción operativa. Caída solo en sandbox" },
+  { "id": "demo-304", "subject": "No se puede entrar en producción" },
+  { "id": "demo-305", "subject": "Production outage not yet resolved" },
+  { "id": "demo-306", "subject": "Resolved: sandbox timeout", "body": "Production is blocked again." },
+  { "id": "demo-307", "subject": "Production is fine", "body": "Sandbox returns 503" }
+]
