@@ -1,0 +1,117 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Integration Desk",
+    "version": "0.2.0",
+    "description": "Stateless triage of synthetic partner messages. Every decision requires human review."
+  },
+  "servers": [{ "url": "http://127.0.0.1:3030" }],
+  "paths": {
+    "/v1/triage": {
+      "post": {
+        "operationId": "triageBatch",
+        "summary": "Classify 1–200 messages without sending or storing them",
+        "description": "Send up to 256 KiB of UTF-8 JSON. IDs must be unique within a batch. One invalid message rejects the entire batch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": { "$ref": "#/components/schemas/Message" }
+              },
+              "example": [
+                { "id": "demo-202", "subject": "HTTP 429 en sandbox" },
+                { "id": "demo-203", "subject": "How do we handle rate limits?" }
+              ]
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One decision per input message in the original order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 200,
+                  "items": { "$ref": "#/components/schemas/Decision" }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Problem", "description": "Malformed JSON or invalid UTF-8" },
+          "413": { "$ref": "#/components/responses/Problem", "description": "Request exceeds 256 KiB" },
+          "415": { "$ref": "#/components/responses/Problem", "description": "Expected application/json" },
+          "422": { "$ref": "#/components/responses/Problem", "description": "Invalid batch, duplicate ID or invalid message" },
+          "default": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "Problem": {
+        "description": "Request failed",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/Problem" },
+            "example": {
+              "type": "about:blank",
+              "title": "Unprocessable Entity",
+              "status": 422,
+              "code": "DUPLICATE_ID",
+              "detail": "Message IDs must be unique within the batch",
+              "row": 2
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,48}$" },
+      "Message": {
+        "type": "object",
+        "required": ["id", "subject"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "subject": { "type": "string", "maxLength": 10000 },
+          "body": { "type": "string", "maxLength": 10000, "default": "" }
+        }
+      },
+      "Decision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "priority", "category", "reason", "action_needed", "archive_recommended", "review_required", "faq_topic", "faq_occurrences", "draft"],
+        "properties": {
+          "id": { "$ref": "#/components/schemas/Id" },
+          "priority": { "enum": ["P1", "P2", "P3"] },
+          "category": { "enum": ["client_issue", "partner_request", "faq_candidate", "newsletter", "fyi", "unknown"] },
+          "reason": { "type": "string" },
+          "action_needed": { "type": "boolean" },
+          "archive_recommended": { "const": false },
+          "review_required": { "const": true },
+          "faq_topic": { "enum": ["webhook-signatures", "sandbox-access", "rate-limits", null] },
+          "faq_occurrences": { "type": "integer", "minimum": 0, "maximum": 200 },
+          "draft": { "type": ["string", "null"] }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "title", "status", "code", "detail"],
+        "properties": {
+          "type": { "const": "about:blank" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "code": { "type": "string" },
+          "detail": { "type": "string" },
+          "row": { "description": "One-based position of the first invalid message", "type": "integer", "minimum": 1, "maximum": 200 }
+        }
+      }
+    }
+  }
+}

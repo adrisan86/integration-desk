@@ -1,0 +1,17 @@
+[
+  {
+    "id": "demo-201",
+    "subject": "Producción bloqueada",
+    "body": "El endpoint de reservas devuelve HTTP 503."
+  },
+  {
+    "id": "demo-202",
+    "subject": "HTTP 429 en sandbox",
+    "body": "Recibimos demasiadas solicitudes al sincronizar el catálogo."
+  },
+  {
+    "id": "demo-203",
+    "subject": "How do we handle rate limits?",
+    "body": "Is there a test example in the docs?"
+  }
+]

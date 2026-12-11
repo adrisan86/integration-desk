@@ -3,7 +3,7 @@ function node(id,name,type,typeVersion,x,parameters){
   return {id,name,type,typeVersion,position:[x,0],parameters};
 }
 export function generate(core,fixtures){
-  const implementation=core.replace(/\nexport \{ classify \};\s*$/,"");
+  const implementation=core.replace(/\nexport \{ classify, ValidationError \};\s*$/,"");
   const names=["Start manually","Mock inbox","Triage and audit preview"];
   const nodes=[
     node("be100000-8560-4593-9c4a-700c9a15f001",names[0],"n8n-nodes-base.manualTrigger",1,0,{}),
